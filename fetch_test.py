@@ -1,4 +1,4 @@
-"""Step 1: check that Open-Meteo gives us all six metrics, past and recent."""
+python --version"""Step 1: check that Open-Meteo gives us all six metrics, past and recent."""
 from datetime import date, timedelta
 
 import pandas as pd
