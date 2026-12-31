@@ -17,6 +17,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from lstm_model import LstmModel
 from sarimax_model import SarimaxModel
 from train import TARGETS, keep_in_range, naive, split
 
@@ -27,6 +28,7 @@ REGISTRY = MODEL_DIR / "registry.json"
 def make_models(name):
     return {
         "sarimax": SarimaxModel(name),
+        "lstm": LstmModel(name),
         "ridge": make_pipeline(StandardScaler(), Ridge(alpha=10)),
         "random_forest": RandomForestRegressor(
             n_estimators=100, min_samples_leaf=10, max_features=0.3,
