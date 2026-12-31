@@ -17,14 +17,16 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from train import TARGETS, keep_in_range, split
+from sarimax_model import SarimaxModel
+from train import TARGETS, keep_in_range, naive, split
 
 MODEL_DIR = Path("models")
 REGISTRY = MODEL_DIR / "registry.json"
 
 
-def make_models():
+def make_models(name):
     return {
+        "sarimax": SarimaxModel(name),
         "ridge": make_pipeline(StandardScaler(), Ridge(alpha=10)),
         "random_forest": RandomForestRegressor(
             n_estimators=100, min_samples_leaf=10, max_features=0.3,
@@ -51,12 +53,26 @@ def main():
     MODEL_DIR.mkdir(exist_ok=True)
     history = json.loads(REGISTRY.read_text()) if REGISTRY.exists() else []
 
+    comparison = []
     for name in TARGETS:
         # 1. Train the candidates and keep the best one (the challenger)
         candidates = []
-        for label, model in make_models().items():
+        for label, model in make_models(name).items():
             model.fit(train[features], train[f"target_{name}"])
-            candidates.append((score(model, valid, features, name), label, model))
+            result = score(model, valid, features, name)
+            candidates.append((result, label, model))
+            comparison.append({"metric": name, "model": label, **result})
+
+        # Naive baseline, for the comparison report
+        actual = valid[f"target_{name}"]
+        guess = naive(valid, name)
+        comparison.append({
+            "metric": name,
+            "model": "naive",
+            "rmse": round(float(np.sqrt(mean_squared_error(actual, guess))), 4),
+            "mae": round(float(mean_absolute_error(actual, guess)), 4),
+            "r2": round(float(r2_score(actual, guess)), 4),
+        })
         scores, label, model = min(candidates, key=lambda c: c[0]["rmse"])
 
         # 2. Re-score the current model on the same validation data
@@ -90,6 +106,8 @@ def main():
         print(f"{name:22s} {label:14s} RMSE {scores['rmse']:<8} {status}")
 
     REGISTRY.write_text(json.dumps(history, indent=2))
+    Path("reports").mkdir(exist_ok=True)
+    pd.DataFrame(comparison).to_csv("reports/model_comparison.csv", index=False)
     size = sum(p.stat().st_size for p in MODEL_DIR.glob("*.joblib")) / 1e6
     print(f"\nSaved in {MODEL_DIR}/ ({size:.1f} MB)")
 

@@ -2,3 +2,4 @@ requests
 pandas
 matplotlib
 scikit-learn==1.10.0
+statsmodels
