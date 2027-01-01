@@ -6,3 +6,4 @@ statsmodels
 tensorflow-cpu
 pymongo
 pymongo
+langgraph
