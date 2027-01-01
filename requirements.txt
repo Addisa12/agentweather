@@ -4,3 +4,5 @@ matplotlib
 scikit-learn==1.10.0
 statsmodels
 tensorflow-cpu
+pymongo
+pymongo
